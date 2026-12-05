@@ -1,4 +1,5 @@
 import { ANALYTICS_EVENTS, installClientErrorTelemetry, trackEvent } from './events.js';
+import { getTrafficKind } from './attribution.js';
 
 installClientErrorTelemetry();
 
@@ -48,6 +49,13 @@ if (!window.__atnLeadTracker) {
 
         const link = e.target?.closest?.('a[href*="wa.me"], a[href*="api.whatsapp.com"], a[href^="tel:"]');
         if (!link) return;
+
+        // Internal audit mode never opens outbound WhatsApp/phone channels and
+        // does not report contact clicks; the session marker keeps the funnel clean.
+        if (getTrafficKind() === 'internal') {
+            e.preventDefault();
+            return;
+        }
 
         // One report per click, even if main.js also has a listener bound.
         if (link.__atnReported) return;

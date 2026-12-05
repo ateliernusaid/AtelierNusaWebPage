@@ -765,7 +765,14 @@
     // reach Google Ads only, so these CTA clicks never appeared in the agent's
     // funnel. The beacon keeps working when gtag is blocked.
     function trackCTA(location) {
-      if (typeof gtag === 'function') {
+      // Internal audit mode must not pollute the conversion funnel with
+      // synthetic CTA clicks: no beacon is sent for atn_internal traffic.
+      var internalMode = false;
+      try {
+        internalMode = (typeof window.atelierNusaTrafficKind === 'function' && window.atelierNusaTrafficKind() === 'internal') || new URLSearchParams(window.location.search).get('atn_internal') === '1' || sessionStorage.getItem('atelier_nusa_internal') === '1';
+      } catch (e) {}
+      if (internalMode) return;
+if (typeof gtag === 'function') {
         gtag('event', 'cta_click', { event_category: 'engagement', event_label: location });
       }
       try {

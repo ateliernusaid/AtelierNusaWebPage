@@ -42,6 +42,20 @@ export default async function handler(req, res) {
     return res.status(400).json({ error: 'Invalid payload' });
   }
 
+  // Internal/test/bot traffic must never pollute the agent funnel: skip the
+  // forward entirely. Probes are also excluded — they only test connectivity.
+  try {
+    const parsed = JSON.parse(payload);
+    if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) {
+      const kind = parsed.traffic_kind || parsed.trafficKind;
+      if (parsed.__probe === true || ['internal', 'test', 'bot'].includes(kind)) {
+        return res.status(204).end();
+      }
+    }
+  } catch {
+    // Unparseable telemetry still forwards; the agent's own validation handles it.
+  }
+
   // Telemetry must never break the page, so failures are accepted quietly.
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), TIMEOUT_MS);

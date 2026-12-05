@@ -1,6 +1,6 @@
 import { SITE_BUILD_ID } from './build.js';
-import { getAttribution } from './attribution.js';
-import { ANALYTICS_EVENTS, trackEvent } from './events.js';
+import { getAttribution, getTrafficKind } from './attribution.js';
+import { ANALYTICS_EVENTS, VALIDATION_FIELDS, trackEvent } from './events.js';
 
 function readField(form, name, fallbackId) {
   return form.elements.namedItem(name)?.value?.trim() ||
@@ -35,6 +35,41 @@ function showSuccess(form) {
     success.hidden = false;
     success.style.display = 'block';
   }
+}
+
+function showDryRun(form, failed = false) {
+  const shell = form.closest('[data-lead-shell]');
+  let notice = shell?.querySelector('[data-lead-error]');
+  if (!notice) {
+    notice = document.createElement('p');
+    notice.dataset.leadError = 'true';
+    notice.setAttribute('role', 'status');
+    form.appendChild(notice);
+  }
+  const isId = document.documentElement.lang.toLowerCase().startsWith('id');
+  notice.textContent = isId
+    ? `Mode uji internal (dry-run): ${failed ? 'pemeriksaan gagal' : 'pemeriksaan berhasil'}. Tidak ada lead tersimpan, notifikasi, atau WhatsApp terkirim.`
+    : `Internal test mode (dry-run): check ${failed ? 'failed' : 'passed'}. No lead saved, notifications sent, or WhatsApp opened.`;
+  notice.hidden = false;
+  const fallback = shell?.querySelector('[data-lead-fallback]');
+  if (fallback) { fallback.hidden = true; fallback.removeAttribute?.('href'); }
+  setBusy(form, false);
+}
+
+let submissionSequence = 0;
+function createSubmissionId() {
+  submissionSequence += 1;
+  return `sub_${Date.now().toString(36)}_${submissionSequence.toString(36)}_${Math.random().toString(36).slice(2, 12)}`;
+}
+
+function validationMetadata(form) {
+  const validation_errors = {};
+  for (const name of VALIDATION_FIELDS) {
+    const field = form.elements.namedItem(name);
+    if (field?.validity?.valid === false) validation_errors[name] = field.validity.valueMissing ? 'required' : 'format';
+  }
+  const invalid_fields = Object.keys(validation_errors);
+  return { invalid_fields, validation_errors, validation_reason: Object.values(validation_errors).includes('required') ? 'required' : 'format' };
 }
 
 const WHATSAPP_NUMBER = '6285190645078';
@@ -107,25 +142,25 @@ function getFormCtaId(form) {
   return `${formName.replace(/[^a-z0-9]+/gi, '_').replace(/^_+|_+$/g, '')}_form_submit`;
 }
 
-function getFunnelContext(form, fields = {}) {
+function getFunnelContext(form) {
   const formName = form.dataset.formName || window.location.pathname || '/';
   return {
     source: 'website',
     form_id: form.id || formName,
     form_name: formName,
     page_path: window.location.pathname || '/',
-    ...(fields.type ? { project_type: fields.type } : {}),
-    ...(fields.location ? { project_location: fields.location } : {}),
     ...(getFormCtaId(form) ? { cta_id: getFormCtaId(form) } : {}),
   };
 }
-async function submitToAgent(form, fields, waWindow) {
+async function submitToAgent(form, fields, waWindow, formContext, isProbe) {
   const { name, phone, email, type, location, stage, message, budget } = fields;
-  const formContext = getFunnelContext(form, fields);
   const attribution = getAttribution();
   const payload = {
     source: 'website',
     build_id: SITE_BUILD_ID,
+    submission_id: formContext.submission_id,
+    ...(formContext.traffic_kind ? { traffic_kind: formContext.traffic_kind } : {}),
+    ...(isProbe ? { __probe: true } : {}),
     name,
     phone,
     email,
@@ -163,8 +198,13 @@ async function submitToAgent(form, fields, waWindow) {
   } catch {
     // A successful lead response is expected to be JSON; malformed responses are treated as failures.
   }
-  if (!response.ok || result.success !== true || result.accepted === false) {
+  if (!response.ok || result?.success !== true || (!isProbe && (result.accepted === false || result.dry_run === true)) || (isProbe && result.dry_run !== true)) {
     throw new Error(`Lead submission failed (${response.status})`);
+  }
+  if (isProbe) {
+    trackEvent(ANALYTICS_EVENTS.leadDeliverySuccess, formContext);
+    showDryRun(form);
+    return;
   }
   trackEvent(ANALYTICS_EVENTS.leadSubmit, formContext);
   trackEvent(ANALYTICS_EVENTS.leadDeliverySuccess, formContext);
@@ -236,10 +276,23 @@ export function initLeadForms(root = document) {
   root.querySelectorAll('[data-lead-form]').forEach((form) => {
     if (form.dataset.leadReady === 'true') return;
     form.dataset.leadReady = 'true';
+    // Native validation otherwise suppresses submit entirely. Keep its visible UI,
+    // but run it ourselves so invalid attempts can be measured without values.
+    form.noValidate = true;
+    let submitting = false;
 
     form.addEventListener('submit', (event) => {
       event.preventDefault();
       event.stopImmediatePropagation();
+      if (submitting) return;
+      const trafficKind = getTrafficKind();
+      const formContext = {
+        ...getFunnelContext(form),
+        submission_id: createSubmissionId(),
+        ...(trafficKind === 'internal' ? { traffic_kind: trafficKind } : {}),
+      };
+      const validation = validationMetadata(form);
+      if (validation.invalid_fields.length) trackEvent(ANALYTICS_EVENTS.leadValidationFailed, { ...formContext, ...validation });
       if (!form.reportValidity()) return;
       // Honeypot filled: pretend success and drop the submission silently.
       if (form.querySelector('input[name="website"]')?.value?.trim()) {
@@ -248,20 +301,23 @@ export function initLeadForms(root = document) {
       }
 
       const fields = readLeadFields(form);
-      const formContext = getFunnelContext(form, fields);
+      const isProbe = ['internal', 'test'].includes(formContext.traffic_kind);
       trackEvent(ANALYTICS_EVENTS.leadSubmitAttempt, formContext);
-      const waWindow = window.open('', '_blank', 'noopener,noreferrer');
+      const waWindow = isProbe ? null : window.open('', '_blank', 'noopener,noreferrer');
+      submitting = true;
       setBusy(form, true);
-      submitToAgent(form, fields, waWindow).catch((error) => {
+      submitToAgent(form, fields, waWindow, formContext, isProbe).catch((error) => {
         console.error('[Atelier Nusa] Lead submission failed:', error);
         if (waWindow && !waWindow.closed) waWindow.close();
         setBusy(form, false);
-        showDeliveryError(form, fields);
-        trackEvent(ANALYTICS_EVENTS.leadDeliveryFailed, getFunnelContext(form, fields));
-      });
+        if (isProbe) showDryRun(form, true);
+        else showDeliveryError(form, fields);
+        trackEvent(ANALYTICS_EVENTS.leadDeliveryFailed, formContext);
+      }).finally(() => { submitting = false; });
     }, true);
 
     let formStarted = false;
+    // Historical lead_form_start means first focus, not first typed input.
     form.addEventListener('focusin', (event) => {
       const field = event.target;
       if (formStarted || !field?.matches?.('input, select, textarea') || field.name === 'website' || ['submit', 'button', 'hidden'].includes(field.type)) return;

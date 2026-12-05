@@ -12,6 +12,7 @@ const AGENT_MIRRORED_EVENTS = new Set([
   'email_click',
   'consultation_start',
   'lead_form_start',
+  'lead_validation_failed',
   'lead_submit_attempt',
   'lead_submit',
   'lead_delivery_success',
@@ -19,6 +20,20 @@ const AGENT_MIRRORED_EVENTS = new Set([
   'lead_delivery_failed',
   'client_error',
 ]);
+
+export const VALIDATION_FIELDS = Object.freeze(['nama', 'telepon', 'email', 'jenis_proyek', 'lokasi', 'tahap', 'pesan', 'anggaran']);
+
+function safeFunnelMetadata(parameters, attribution) {
+  const trafficKind = attribution.traffic_kind || parameters.traffic_kind;
+  const errors = parameters.validation_errors || {};
+  return {
+    ...(['external', 'internal', 'test', 'bot'].includes(trafficKind) ? { traffic_kind: trafficKind } : {}),
+    ...(typeof parameters.submission_id === 'string' && /^[A-Za-z0-9_-]{1,100}$/.test(parameters.submission_id) ? { submission_id: parameters.submission_id } : {}),
+    ...(Array.isArray(parameters.invalid_fields) ? { invalid_fields: VALIDATION_FIELDS.filter(field => parameters.invalid_fields.includes(field)) } : {}),
+    ...(parameters.validation_errors ? { validation_errors: Object.fromEntries(VALIDATION_FIELDS.filter(field => ['required', 'format'].includes(errors[field])).map(field => [field, errors[field]])) } : {}),
+    ...(parameters.validation_reason === 'required' || parameters.validation_reason === 'format' ? { validation_reason: parameters.validation_reason } : {}),
+  };
+}
 
 function createEventId() {
   if (typeof window === 'undefined') return '';
@@ -53,6 +68,7 @@ function mirrorToAgent(name, parameters, attribution) {
     error_type: parameters.error_type || '',
     error_source: parameters.error_source || '',
     error_line: parameters.error_line || 0,
+    ...safeFunnelMetadata(parameters, attribution),
     ...(name === 'client_error' ? { referrer: '', landing_page: '', utm_source: '', utm_medium: '', utm_campaign: '', utm_term: '', utm_content: '', gclid: '', fbclid: '' } : {}),
   };
   const body = JSON.stringify(payload);
@@ -95,6 +111,11 @@ export const ANALYTICS_SAFE_KEYS = Object.freeze([
   'error_type',
   'error_source',
   'error_line',
+  'submission_id',
+  'traffic_kind',
+  'invalid_fields',
+  'validation_errors',
+  'validation_reason',
 ]);
 
 export const ANALYTICS_EVENTS = Object.freeze({
@@ -105,6 +126,7 @@ export const ANALYTICS_EVENTS = Object.freeze({
   emailClick: 'email_click',
   consultationStart: 'consultation_start',
   leadFormStart: 'lead_form_start',
+  leadValidationFailed: 'lead_validation_failed',
   leadSubmitAttempt: 'lead_submit_attempt',
   leadSubmit: 'lead_submit',
   leadDeliverySuccess: 'lead_delivery_success',
@@ -117,6 +139,8 @@ export const ANALYTICS_EVENTS = Object.freeze({
 
 export function trackEvent(name, parameters = {}, options = {}) {
   if (typeof window === 'undefined') return;
+  // Public/browser telemetry can never assert server acceptance or storage.
+  if (['lead_request_accepted', 'lead_stored'].includes(name)) return;
   let attribution = {};
   try {
     attribution = getAttribution();
@@ -136,6 +160,8 @@ export function trackEvent(name, parameters = {}, options = {}) {
   const safeParameters = Object.fromEntries(
     Object.entries(eventParameters).filter(([key]) => ANALYTICS_SAFE_KEYS.includes(key) && (name !== 'client_error' || ['source', 'build_id', 'page_path', 'page_language', 'error_type', 'error_source', 'error_line'].includes(key))),
   );
+  for (const key of ['submission_id', 'traffic_kind', 'invalid_fields', 'validation_errors']) delete safeParameters[key];
+  Object.assign(safeParameters, safeFunnelMetadata(parameters, attribution));
   try {
     if (!options.mirrorOnly && typeof window.gtag === 'function') {
       window.gtag('event', name, safeParameters);
@@ -146,6 +172,7 @@ export function trackEvent(name, parameters = {}, options = {}) {
   try {
     if (!options.mirrorOnly && typeof window.clarity === 'function') {
       // Clarity tags are session filters, not an event-level funnel database.
+      window.clarity('set', 'atn_traffic_kind', safeParameters.traffic_kind || 'unclassified');
       for (const key of ['build_id', 'page_path', 'page_language', 'cta_id', 'form_id', 'error_type', 'error_source', 'error_line']) {
         const value = safeParameters[key];
         if (value !== undefined && value !== '') window.clarity('set', `atn_${key}`, String(value));
@@ -162,7 +189,7 @@ export function trackEvent(name, parameters = {}, options = {}) {
     // Clarity is best-effort and receives only the event name.
   }
   try {
-    mirrorToAgent(name, parameters, attribution);
+    mirrorToAgent(name, safeParameters, attribution);
   } catch {
     // Also contain payload/event-ID construction failures before transport.
   }

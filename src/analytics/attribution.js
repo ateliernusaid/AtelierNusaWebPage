@@ -1,5 +1,27 @@
 const STORAGE_KEY = 'atelier_nusa_attribution';
 const SESSION_KEY = 'atelier_nusa_session_id';
+const INTERNAL_KEY = 'atelier_nusa_internal';
+
+// Explicit audit opt-in only; an unmarked visitor is not classified as external.
+export function getTrafficKind() {
+  if (typeof window === 'undefined') return 'unclassified';
+  const marker = new URLSearchParams(window.location.search).get('atn_internal');
+  try {
+    if (marker === '1') window.sessionStorage.setItem(INTERNAL_KEY, '1');
+    if (marker === '0') window.sessionStorage.removeItem(INTERNAL_KEY);
+    if (marker === '0') return 'unclassified';
+    return marker === '1' || window.sessionStorage.getItem(INTERNAL_KEY) === '1' ? 'internal' : 'unclassified';
+  } catch {
+    // URL opt-in still protects the current page when storage is blocked.
+    return marker === '1' ? 'internal' : 'unclassified';
+  }
+}
+
+// Legacy inline handlers (non-module pages) read the same decision through a
+// global helper instead of duplicating the URL/sessionStorage logic.
+if (typeof window !== 'undefined' && typeof window.atelierNusaTrafficKind !== 'function') {
+  window.atelierNusaTrafficKind = getTrafficKind;
+}
 const CAMPAIGN_KEYS = ['utm_source', 'utm_medium', 'utm_campaign', 'utm_term', 'utm_content', 'gclid', 'fbclid'];
 
 function readStored() {
@@ -107,6 +129,7 @@ export function getAttribution() {
     first_gclid: first.gclid || '',
     first_fbclid: first.fbclid || '',
     session_id: getSessionId(),
+    ...(getTrafficKind() === 'internal' ? { traffic_kind: 'internal' } : {}),
   };
 }
 

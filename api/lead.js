@@ -81,9 +81,17 @@ export default async function handler(req, res) {
     gclid: trimField(body.gclid),
     fbclid: trimField(body.fbclid),
     website: trimField(body.website),
+    ...(['internal', 'test', 'bot'].includes(body.traffic_kind) ? { traffic_kind: body.traffic_kind } : {}),
+    ...(typeof body.submission_id === 'string' && /^[A-Za-z0-9_-]{1,100}$/.test(body.submission_id) ? { submission_id: body.submission_id } : {}),
   };
   if (payload.website) {
     return res.status(202).json({ success: true, accepted: false });
+  }
+
+  // Internal/test audit traffic never creates real leads server-side: ack the
+  // dry-run so the form shows its internal notice, and do not forward anywhere.
+  if (['internal', 'test', 'bot'].includes(payload.traffic_kind)) {
+    return res.status(200).json({ success: true, dry_run: true, accepted: false });
   }
 
   if (!payload.name && !payload.phone && !payload.email && !payload.message) {
