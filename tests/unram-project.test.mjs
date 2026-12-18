@@ -25,7 +25,8 @@ test('approved UNRAM page is indexable and has no draft notices', () => {
   assert.ok(routeManifest.some(r => r.file === 'projects/unram-residence.html' && r.path === '/projects/unram-residence'));
   assert.ok(read('vite.config.js').includes('projects/unram-residence.html'));
   assert.ok(read('public/sitemap.xml').includes('/projects/unram-residence'));
-  assert.ok(!read('projects.html').includes('/projects/unram-residence'));
+  assert.ok(read('projects.html').includes('/projects/unram-residence'));
+  assert.match(read('projects.html'), /data-category="handover"/);
 });
 
 test('UNRAM gallery has 14 photographs with responsive local assets', () => {

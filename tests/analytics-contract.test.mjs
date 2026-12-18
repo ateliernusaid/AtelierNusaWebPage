@@ -212,7 +212,7 @@ test('form flow separates accepted delivery from failed delivery without product
     globalThis.fetch = async () => ({
       ok: true,
       status: 200,
-      json: async () => ({ success: true }),
+      json: async () => ({ success: true, leadId: 'local-contract-lead' }),
     });
     forms.initLeadForms({ querySelectorAll: () => [successHarness.form] });
     successHarness.handlers.submit({
@@ -311,7 +311,7 @@ test('accepted form keeps success UI and WhatsApp handoff even when GA, Ads and 
     globalThis.fetch = async (url) => {
       assert.equal(url, '/api/lead');
       posts++;
-      return { ok: true, status: 200, json: async () => ({ success: true }) };
+      return { ok: true, status: 200, json: async () => ({ success: true, leadId: 'local-contract-lead' }) };
     };
     forms.initLeadForms({ querySelectorAll: () => [harness.form] });
     harness.handlers.submit({ preventDefault() {}, stopImmediatePropagation() {} });
@@ -366,4 +366,25 @@ test('error telemetry reports unhandled rejection safely and caps distinct repor
     windowStub.eventHandlers.error.at(-1)({ error: { name: 'Error' }, filename: `http://localhost/src/chunk-${line}.js`, lineno: line });
   }
   assert.ok(beaconCalls.length - before <= 10);
+});
+
+test('a success response without a stored lead ID cannot trigger successful delivery', async () => {
+  const originalFetch = globalThis.fetch;
+  const originalOpen = windowStub.open;
+  const harness = createFormHarness();
+  const before = beaconCalls.length;
+  try {
+    windowStub.open = () => ({ closed: false, close() { this.closed = true; }, location: { href: '' } });
+    globalThis.fetch = async () => ({ ok: true, status: 200, json: async () => ({ success: true }) });
+    forms.initLeadForms({ querySelectorAll: () => [harness.form] });
+    harness.handlers.submit({ preventDefault() {}, stopImmediatePropagation() {} });
+    await new Promise(resolve => setTimeout(resolve, 0));
+    assert.equal(harness.success.hidden, true);
+    assert.equal(harness.error.hidden, false);
+    const names = await Promise.all(beaconCalls.slice(before).map(async entry => JSON.parse(await entry.body.text()).event));
+    assert.deepEqual(names, ['lead_submit_attempt', 'lead_delivery_failed']);
+  } finally {
+    globalThis.fetch = originalFetch;
+    windowStub.open = originalOpen;
+  }
 });

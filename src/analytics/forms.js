@@ -33,6 +33,13 @@ function showSuccess(form) {
       form.hidden = true;
     }
     success.hidden = false;
+    const isId = document.documentElement.lang.toLowerCase().startsWith('id');
+    const heading = success.querySelector?.('h2, h3, .success-title');
+    const message = success.querySelector?.('p');
+    if (heading) heading.textContent = isId ? 'Brief Anda sudah tersimpan' : 'Your brief has been saved';
+    if (message) message.textContent = isId
+      ? 'Tim akan meninjau brief Anda. Anda dapat melanjutkan percakapan lewat WhatsApp; pesan di aplikasi perlu Anda kirim sendiri.'
+      : 'Our team will review your brief. You can continue the conversation on WhatsApp; you still need to send the message in the app.';
     success.style.display = 'block';
   }
 }
@@ -198,7 +205,7 @@ async function submitToAgent(form, fields, waWindow, formContext, isProbe) {
   } catch {
     // A successful lead response is expected to be JSON; malformed responses are treated as failures.
   }
-  if (!response.ok || result?.success !== true || (!isProbe && (result.accepted === false || result.dry_run === true)) || (isProbe && result.dry_run !== true)) {
+  if (!response.ok || result?.success !== true || (!isProbe && (result.accepted === false || result.dry_run === true || typeof result.leadId !== 'string' || !result.leadId)) || (isProbe && result.dry_run !== true)) {
     throw new Error(`Lead submission failed (${response.status})`);
   }
   if (isProbe) {

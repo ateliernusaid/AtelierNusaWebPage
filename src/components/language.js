@@ -103,24 +103,33 @@ function applyHomeIndonesian() {
   setAll('.stats__label', ['Basis studio', 'Villa dan hospitality', 'Keputusan konstruksi ikut dibahas', 'Area kerja']);
 
   setText('#showcase .section-label', 'Karya terpilih');
-  setText('#showcase .section-title', 'Desain selesai, sedang dibangun, dan masih dieksplorasi');
-  setText('#showcase .section-desc', 'Beberapa rumah dan studi villa dari Lombok. Setiap kartu menunjukkan tahap proyek.');
-  setAll('#showcase .project-card__badge', ['Desain selesai', 'Dalam konstruksi', 'Studi konsep', 'Tahap 01 selesai']);
-  setAll('#showcase .project-card__title', ['Hunian mewah', 'Hunian privat', 'Hunian industrial', 'UNRAM Residence']);
-  setAll('#showcase .project-card__subtitle', ['Hunian, Kota Mataram', 'Hunian, Lombok Barat', 'Hunian, Mataram', 'Serah terima lantai dasar · Mataram']);
+  setText('#showcase .section-title', 'Pekerjaan nyata, dengan tahap proyek yang jelas');
+  setText('#showcase .section-desc', 'Mulai dari serah terima lantai dasar UNRAM, lalu lihat pekerjaan desain dan konstruksi lainnya. Setiap proyek menjelaskan peran kami dan tahap yang sudah selesai.');
+  setAll('#showcase .project-card__badge', ['Tahap 01 selesai', 'Desain selesai', 'Dalam konstruksi', 'Studi konsep']);
+  setAll('#showcase .project-card__title', ['UNRAM Residence', 'Hunian mewah', 'Hunian privat', 'Hunian industrial']);
+  setAll('#showcase .project-card__subtitle', ['Review RAB & konstruksi lantai dasar · Desain dari klien', 'Hunian, Kota Mataram', 'Hunian, Lombok Barat', 'Hunian, Mataram']);
   setLabel('#showcase .btn--outline', 'Lihat semua proyek');
 
-  setText('#testimonials .section-label', 'Catatan proyek');
-  setText('#testimonials .section-title', 'Melihat pekerjaan apa adanya');
-  setText('#testimonials .section-desc', 'Kami memilih menunjukkan jenis proyek dan tahapnya daripada mengisi halaman dengan kutipan yang terdengar sempurna tetapi tidak memberi konteks.');
-  setAll('.project-note__status', ['Desain selesai', 'Dalam konstruksi', 'Studi konsep']);
-  setAll('.testimonial-card__quote', [
-    'Proyek hunian mewah di Kota Mataram. Lihat halaman proyek untuk melihat pekerjaan yang sudah selesai.',
-    'Hunian privat di Lombok Barat. Halaman proyek mencatat pekerjaan ini masih berjalan.',
-    'Studi villa tropis di Senggigi. Ini adalah konsep desain, bukan bangunan yang sudah selesai.'
+  setText('#roots .section-label', 'Studio kami');
+  setText('#roots .section-title', 'Berbasis di Lombok dan dekat dengan keputusan proyek');
+  setAll('#roots .roots__item-title', ['Lahan membentuk rencana', 'Gambar bertemu kondisi lapangan', 'Kehadiran lokal penting']);
+  setAll('#roots .roots__item-desc', [
+    'Rumah di Mataram, villa pesisir, dan hunian di lereng memiliki pertanyaan berbeda. Kondisi nyata membentuk rencana, bukan satu jawaban untuk semua proyek.',
+    'Tim yang mengerjakan desain tetap terlibat saat muncul pertanyaan konstruksi agar detail dan perubahan dapat dibahas dengan jelas.',
+    'Kami berbasis di Mataram dan bekerja di Lombok. Akses, supplier, cuaca, dan kondisi lokasi tetap menjadi bagian dari percakapan.'
   ]);
-  setAll('.testimonial-card__name', ['Hunian mewah', 'Hunian privat', 'Villa tropis']);
-  setAll('.testimonial-card__role', ['Hunian · Kota Mataram', 'Hunian · Lombok Barat', 'Villa · Senggigi']);
+  setText('#testimonials .section-label', 'Dari studio');
+  setText('#testimonials .section-title', 'Keputusan di balik pekerjaan');
+  setText('#testimonials .section-desc', 'Dokumentasi lapangan, konstruksi, dan detail interior dari Instagram kami. Lingkup kerja dan tahap proyek lebih penting daripada gambar yang terlihat selesai.');
+  setAll('.studio-note__meta span', ['Serah terima tahap 01', 'Detail interior', 'Pemetaan lahan']);
+  setAll('.studio-note h3', ['UNRAM: dari review RAB hingga serah terima lantai dasar', 'Membuat ruang di bawah tangga lebih berguna', 'Baca pesisir sebelum merancang di atasnya']);
+  setAll('.studio-note__summary', [
+    'Desain arsitektur disediakan klien. Kami meninjau ulang volume dan biaya, lalu melaksanakan pembongkaran dan konstruksi bertahap. Lantai dasar sudah diserahterimakan; lantai atas masih direncanakan.',
+    'Kabinet mengikuti kemiringan tangga agar ruang di bawahnya menjadi penyimpanan yang menyatu. Anak tangga kayu, railing hitam ramping, dan cahaya alami menghubungkan detailnya.',
+    'Untuk Serene di Gili Trawangan, 40 foto udara diolah menjadi ortomosaik, potongan batas area, dan overlay bangunan, akses, serta vegetasi. Ini dukungan perencanaan beach club yang akan datang, bukan proyek beach club yang sudah selesai.'
+  ]);
+  setAll('.studio-note__link', ['Lihat lingkup dan dokumentasi', 'Diskusikan kebutuhan interior', 'Diskusikan informasi lahan Anda']);
+  setAll('.studio-note__source', ['Posting asli di Instagram', 'Lihat detail asli di Instagram', 'Lihat alur pemetaan di Instagram']);
 
   setText('#artikel .section-label', 'Catatan dan panduan');
   setText('#artikel .section-title', 'Hal yang berguna dibaca sebelum membangun');
@@ -179,7 +188,7 @@ function applyHomeIndonesian() {
   ]);
 
   setText('#konsultasi .cta__title', 'Ceritakan rencana Anda');
-  setText('#konsultasi .cta__desc', 'Jika Anda punya lahan, sketsa, atau baru punya pertanyaan, kirimkan yang sudah ada. Lokasi, jenis proyek, tahap, dan kisaran anggaran cukup untuk memulai.');
+  setText('#konsultasi .cta__desc', 'Kirim lokasi dan pertanyaan yang ingin Anda bahas; budget belum harus pasti. Percakapan awal membantu mengenali informasi yang masih kurang dan langkah berikutnya. Survei, gambar, dan RAB detail memiliki lingkup terpisah.');
   setAll('#konsultasi .cta__trust-item span', [
     'Bagikan lokasi, jenis proyek, tahap, dan kisaran anggaran.',
     'Kami membaca brief dan membalas maksimal 1x24 jam kerja.',
@@ -201,8 +210,8 @@ function applyHomeIndonesian() {
   document.querySelector('#hp-location')?.setAttribute('placeholder', 'Senggigi, Mataram, atau area lain');
   document.querySelector('#hp-message')?.setAttribute('placeholder', 'Ceritakan tentang lahan, bangunan, atau pertanyaan yang ingin Anda jawab.');
   setLabel('#konsultasi .cta__submit', 'Kirim detail proyek');
-  setText('#cta-success h3', 'Detail Anda sudah kami terima');
-  setText('#cta-success p', 'Kami akan meninjaunya dan membalas maksimal 1x24 jam kerja.');
+  setText('#cta-success h3', 'Brief Anda sudah tersimpan');
+  setText('#cta-success p', 'Tim akan meninjau brief Anda. Anda dapat melanjutkan lewat WhatsApp; pesan di aplikasi perlu Anda kirim sendiri.');
 
   setText('#location .section-label', 'Temui kami');
   setText('#location .section-title', 'Studio Atelier Nusa');
@@ -251,8 +260,9 @@ function applyProjectsIndonesian() {
   setText('.page-hero .section-label', 'Karya Kami');
   setHtml('.page-hero__title', 'Proyek Arsitektur<br>di Lombok');
   setText('.page-hero__subtitle', 'Pilihan rumah, villa, dan gagasan hospitality dari proyek di dalam dan sekitar Lombok. Sebagian telah selesai pada tahap desain, sebagian sedang dalam konstruksi, dan sebagian lainnya masih berupa studi konsep.');
-  setAll('.projects-filter__btn', ['Semua', 'Desain selesai', 'Dalam konstruksi', 'Studi konsep']);
-  setAll('.project-card__badge', ['Desain selesai', 'Studi konsep', 'Studi konsep', 'Studi konsep', 'Dalam konstruksi', 'Dalam konstruksi', 'Studi konsep', 'Desain selesai']);
+  setAll('.projects-filter__btn', ['Semua', 'Serah terima tahap', 'Desain selesai', 'Dalam konstruksi', 'Studi konsep']);
+  setAll('.project-card__badge', ['Tahap 01 selesai', 'Desain selesai', 'Studi konsep', 'Studi konsep', 'Studi konsep', 'Dalam konstruksi', 'Dalam konstruksi', 'Studi konsep', 'Desain selesai']);
+  setText('[data-category="handover"] .project-card__subtitle', 'Review RAB, pembongkaran, dan konstruksi lantai dasar. Desain arsitektur disediakan klien.');
   setText('.locations .section-label', 'Area Kerja');
   setText('.locations .section-title', 'Di mana kami bekerja');
   setText('.locations .section-desc', 'Sebagian besar pekerjaan kami berada di Lombok. Kondisinya berubah dari satu proyek ke proyek berikutnya, dan perubahan itu menjadi bagian dari percakapan desain.');
@@ -379,6 +389,7 @@ function applyAboutIndonesian() {
   setText('.page-hero .section-label', 'Tentang Studio');
   setHtml('.page-hero__title', 'Studio kecil yang<br>bekerja dari Lombok');
   setText('.page-hero__subtitle', 'Kami merancang rumah, villa, dan ruang hospitality di Lombok. Kami memulai dari lahan, cuaca, anggaran, dan cara bangunan akan digunakan — lalu menentukan langkah berikutnya yang perlu dilakukan.');
+  setText('.studio-identity__copy', 'Profil studio kami memuat pemetaan lahan, progres konstruksi, detail interior, dan serah terima. Pada UNRAM Residence, desain disediakan klien; lingkup kami adalah perencanaan biaya, pembongkaran, dan konstruksi.');
 
   setText('.about-intro .arch-card h2', 'Mengapa studio ini ada');
   setAll('.about-intro .arch-text p', [

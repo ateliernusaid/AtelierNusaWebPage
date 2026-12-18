@@ -19,7 +19,8 @@ const anchorById = (html, id) => {
 
 test('non-linked project cards remain static with visible captions and no invented routes', () => {
     assert.equal((projects.match(/<div class="project-card /g) || []).length, 4);
-    assert.equal((projects.match(/<a href="\/[^"]+" class="project-card /g) || []).length, 4);
+    assert.equal((projects.match(/<a href="\/[^\"]+" class="project-card /g) || []).length, 5);
+    assert.match(projects, /href="\/projects\/unram-residence" class="project-card reveal" data-category="handover"/);
     assert.match(styles, /\.projects-grid > div\.project-card\s*\{\s*cursor: default;/);
     assert.match(styles, /\.projects-grid > div\.project-card:hover\s*\{\s*transform: none;\s*box-shadow: none;/);
     assert.match(styles, /div\.project-card:hover \.project-card__image\s*\{\s*transform: none;\s*filter: none;/);

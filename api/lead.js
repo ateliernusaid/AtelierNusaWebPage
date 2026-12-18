@@ -149,7 +149,10 @@ export default async function handler(req, res) {
         } catch {
           // A successful lead handoff must include a valid JSON acknowledgment.
         }
-        if (parsed?.success !== true || parsed.accepted === false) {
+        const acknowledged = isProbe
+          ? parsed?.success === true && parsed.dry_run === true
+          : parsed?.success === true && parsed.dry_run !== true && typeof parsed.leadId === 'string' && parsed.leadId.length > 0;
+        if (!acknowledged || parsed.accepted === false) {
           console.error('[Atelier Nusa] Agent webhook acknowledgement invalid:', attempt.status);
           continue;
         }
@@ -163,7 +166,8 @@ export default async function handler(req, res) {
     if (!response || !result) {
       return res.status(502).json({ error: 'Lead service unavailable' });
     }
-    return res.status(200).json({ success: true });
+    if (isProbe) return res.status(200).json({ success: true, dry_run: true, accepted: false });
+    return res.status(200).json({ success: true, leadId: result.leadId });
   } catch (error) {
     console.error('[Atelier Nusa] Agent webhook unavailable:', error.message);
     return res.status(502).json({ error: 'Lead service unavailable' });

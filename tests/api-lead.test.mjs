@@ -98,7 +98,7 @@ test('accepts a valid lead and forwards qualification and attribution fields', a
   }, forwardedFor: '198.51.100.4' });
   const result = await handler(req, res);
   assert.equal(result.statusCode, 200);
-  assert.deepEqual(result.body, { success: true });
+  assert.deepEqual(result.body, { success: true, leadId: 'test-lead' });
   assert.equal(fetchCalls.length, 1);
   assert.equal(fetchCalls[0].url, 'https://tracker.ateliernusa.id/relay/lead');
   assert.equal(fetchCalls[0].init.headers['X-Webhook-Key'], 'test-key');
@@ -186,14 +186,19 @@ test('reports 502 when every candidate rejects the lead', async () => {
   assert.equal(result.statusCode, 502);
 });
 
-test('probe requests exercise the relay but are marked as dry-run', async () => {
-  const { req, res } = setup({ body: { name: 'PROD-PROBE', phone: '+620000000000', __probe: true }, forwardedFor: '198.51.100.10' });
-  const result = await handler(req, res);
-  assert.equal(result.statusCode, 200);
-  assert.equal(fetchCalls.length, 1);
-  assert.equal(fetchCalls[0].url, 'https://tracker.ateliernusa.id/relay/lead');
-  const sent = JSON.parse(fetchCalls[0].init.body);
-  assert.equal(sent.source, 'e2e_test');
+test('probe requests require and preserve an explicit dry-run acknowledgment', async () => {
+  fetchResponse = { ok: true, status: 200, json: async () => ({ success: true, dry_run: true }) };
+  try {
+    const { req, res } = setup({ body: { name: 'PROD-PROBE', __probe: true }, forwardedFor: '198.51.100.10' });
+    const result = await handler(req, res);
+    assert.equal(result.statusCode, 200);
+    assert.deepEqual(result.body, { success: true, dry_run: true, accepted: false });
+    assert.equal(fetchCalls.length, 1);
+    assert.equal(fetchCalls[0].url, 'https://tracker.ateliernusa.id/relay/lead');
+    assert.equal(JSON.parse(fetchCalls[0].init.body).source, 'e2e_test');
+  } finally {
+    fetchResponse = { ok: true, status: 200, json: async () => ({ success: true, leadId: 'test-lead' }) };
+  }
 });
 
 test('a real submission is never downgraded to the dry-run source', async () => {
@@ -211,4 +216,29 @@ test('rate-limits a single IP after 5 requests per minute', async () => {
     last = await handler(req, res);
   }
   assert.equal(last.statusCode, 429);
+});
+
+test('ordinary requests reject false success without a stored lead ID or with a dry-run flag', async () => {
+  try {
+    for (const [index, body] of [{ success: true }, { success: true, dry_run: true, leadId: 'not-real' }].entries()) {
+      fetchResponse = { ok: true, status: 200, json: async () => body };
+      const { req, res } = setup({ body: { name: 'Contract only' }, forwardedFor: `198.51.100.${60 + index}` });
+      assert.equal((await handler(req, res)).statusCode, 502);
+    }
+  } finally {
+    fetchResponse = { ok: true, status: 200, json: async () => ({ success: true, leadId: 'test-lead' }) };
+  }
+});
+
+test('probe rejects an acknowledgment that does not explicitly confirm dry-run', async () => {
+  const { req, res } = setup({ body: { name: 'Contract only', __probe: true }, forwardedFor: '198.51.100.62' });
+  assert.equal((await handler(req, res)).statusCode, 502);
+});
+
+test('internal traffic is acknowledged without contacting any upstream', async () => {
+  const { req, res } = setup({ body: { traffic_kind: 'internal' }, forwardedFor: '198.51.100.63' });
+  const result = await handler(req, res);
+  assert.equal(result.body.dry_run, true);
+  assert.equal(result.body.accepted, false);
+  assert.equal(fetchCalls.length, 0);
 });
