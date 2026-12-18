@@ -94,6 +94,9 @@
   --container-max: 1200px;
   --container-narrow: 800px;
   --container-padding: clamp(1.25rem, 4vw, 2.5rem);
+  /* Reserve the unscrolled header's height before laying out the hero. */
+  --navbar-logo-height: 100px;
+  --navbar-height: calc(var(--navbar-logo-height) + 2 * var(--space-sm));
 
   /* Border Radius */
   --radius-sm: 8px;
@@ -132,4 +135,12 @@
   --z-overlay: 200;
   --z-modal: 300;
   --z-whatsapp: 400;
+}
+
+@media (min-width: 1520px) {
+  :root { --navbar-logo-height: 130px; }
+}
+
+@media (max-width: 768px) {
+  :root { --navbar-logo-height: 70px; }
 }
